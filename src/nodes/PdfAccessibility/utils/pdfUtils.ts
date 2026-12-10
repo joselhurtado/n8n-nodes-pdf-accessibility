@@ -240,8 +240,8 @@ export class PdfUtils {
 
 			// Set accessibility metadata
 			pdfDoc.setProducer('N8N PDF Accessibility Service v1.0');
-			pdfDoc.setSubject('WCAG 2.1 AA Compliant Document');
-			pdfDoc.setKeywords(['accessibility', 'WCAG', 'compliant', 'remediated']);
+			pdfDoc.setSubject('Accessibility metadata updated');
+			pdfDoc.setKeywords(['accessibility', 'WCAG', 'remediated']);
 			pdfDoc.setCreator('PDF Accessibility Automation');
 			pdfDoc.setCreationDate(new Date());
 			pdfDoc.setModificationDate(new Date());

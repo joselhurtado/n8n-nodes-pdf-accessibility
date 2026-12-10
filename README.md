@@ -40,8 +40,10 @@ Choose from 4 intelligent processing modes:
 
 - **Auto** - AI analyzes content and applies optimal accessibility improvements
 - **Analyze** - Comprehensive accessibility analysis without modification
-- **Remediate** - Apply accessibility improvements with detailed reporting  
-- **Custom** - Select specific accessibility tools for targeted improvements
+- **Remediate** - Update PDF title, language, and accessibility metadata; outputs the remediated PDF as binary data
+- **Custom** - Select supported metadata updates; unsupported structural operations are reported and not applied
+
+Remediation currently updates PDF document metadata only. It does not create tagged PDF structure or add image alt text, heading structure, or table tags, and it does not certify WCAG compliance.
 
 ### WCAG Compliance Levels
 

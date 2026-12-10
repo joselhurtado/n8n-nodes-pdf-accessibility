@@ -430,6 +430,7 @@ export class PdfAccessibility implements INodeType {
 				const mode = this.getNodeParameter('mode', itemIndex) as string;
 				const wcagLevel = this.getNodeParameter('wcagLevel', itemIndex) as string;
 				const advancedSettings = this.getNodeParameter('advancedSettings', itemIndex, {}) as any;
+				let outputBinary: INodeExecutionData['binary'];
 
 				// Get PDF input
 				const pdfInput = await getPdfInput(this, itemIndex);
@@ -537,18 +538,65 @@ export class PdfAccessibility implements INodeType {
 					};
 						break;
 					case 'remediate':
-						result = {
-						mode: 'remediation_only',
-						message: 'Remediation completed - Phase 4 implementation ready',
-						version: '3.0.0',
-					};
+						{
+							const title = pdfInput.fileName.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim() || 'Remediated PDF';
+							const remediatedPdf = await PdfUtils.remediatePdf(pdfInput.buffer, {
+								title,
+								language: analysisContext.language,
+							});
+							const remediatedFileName = `${pdfInput.fileName.replace(/\.pdf$/i, '')}-remediated.pdf`;
+							outputBinary = {
+								data: await this.helpers.prepareBinaryData(remediatedPdf, remediatedFileName, 'application/pdf'),
+							};
+							result = {
+								mode: 'remediation_only',
+								originalFileName: pdfInput.fileName,
+								remediatedFileName,
+								originalFileSize: pdfInput.buffer.length,
+								remediatedFileSize: remediatedPdf.length,
+								improvementsApplied: [
+									`Document title set to "${title}"`,
+									`Document language set to "${analysisContext.language}"`,
+									'Accessibility metadata added',
+								],
+								limitations: ['PDF structure, image alt text, headings, and table tagging are not modified.'],
+								version: '3.0.0',
+							};
+						}
 						break;
 					case 'custom':
-						result = {
-							mode: 'custom_workflow',
-							message: 'Custom workflow completed - Phase 4 implementation ready',
-							version: '3.0.0',
-						};
+						{
+							const customOperations = (this.getNodeParameter('customOperations', itemIndex, []) as string[]) || [];
+							const title = pdfInput.fileName.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim() || 'Remediated PDF';
+							const remediatedPdf = await PdfUtils.remediatePdf(
+								pdfInput.buffer,
+								customOperations.includes('metadata')
+									? { title, language: analysisContext.language }
+									: {},
+							);
+							const remediatedFileName = `${pdfInput.fileName.replace(/\.pdf$/i, '')}-remediated.pdf`;
+							outputBinary = {
+								data: await this.helpers.prepareBinaryData(remediatedPdf, remediatedFileName, 'application/pdf'),
+							};
+							result = {
+								mode: 'custom_workflow',
+								originalFileName: pdfInput.fileName,
+								remediatedFileName,
+								originalFileSize: pdfInput.buffer.length,
+								remediatedFileSize: remediatedPdf.length,
+								operationsSelected: customOperations,
+								operationsApplied: customOperations.includes('metadata') ? ['metadata'] : [],
+								operationsNotRemediated: customOperations.filter(operation => operation !== 'metadata'),
+								improvementsApplied: [
+									'Accessibility metadata added',
+									...(customOperations.includes('metadata')
+										? [`Document title set to "${title}"`, `Document language set to "${analysisContext.language}"`]
+										: []),
+								],
+								limitations: ['PDF structure, image alt text, headings, and table tagging are not modified.'],
+								version: '3.0.0',
+							};
+						}
 						break;
 					default:
 						throw new Error(`Unknown processing mode: ${mode}`);
@@ -556,6 +604,7 @@ export class PdfAccessibility implements INodeType {
 
 				returnData.push({
 					json: result,
+					...(outputBinary ? { binary: outputBinary } : {}),
 				});
 
 			} catch (error) {
